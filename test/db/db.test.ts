@@ -241,6 +241,16 @@ describe("復習の記録（apply_review）", () => {
     expect(err).toMatch(/item_not_found/);
   });
 
+  it("苦手の集計（rating = 1 の記録）は本人の分しか読めない", async () => {
+    const id = await newItem();
+    await db.query(call, [id, "abababab-abab-4bab-8bab-abababababab", 1, 0]);
+    await db.query(call, [id, "cdcdcdcd-cdcd-4dcd-8dcd-cdcdcdcdcdcd", 3, 1]);
+    const mistakes = "select vocabulary_item_id, reviewed_at from public.review_history where rating = 1";
+    expect(await q(mistakes)).toEqual([{ vocabulary_item_id: id, reviewed_at: expect.any(Date) }]);
+    await asUser(B);
+    expect(await q(mistakes)).toHaveLength(0);
+  });
+
   it("途中で失敗したら履歴も残らない（トランザクション）", async () => {
     const id = await newItem();
     // 易しさ係数 1.0 は CHECK 制約違反 → 更新が失敗し、先に入れた履歴も取り消される

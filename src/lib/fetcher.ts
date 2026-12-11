@@ -46,3 +46,17 @@ export function formatLocal(iso: string, timeZone?: string) {
     return new Date(iso).toLocaleString("ja-JP");
   }
 }
+
+/** 日付だけ（例: 2026/12/12） */
+export function formatLocalDate(iso: string, timeZone?: string) {
+  try {
+    return new Intl.DateTimeFormat("ja-JP", {
+      timeZone,
+      year: "numeric",
+      month: "numeric",
+      day: "numeric",
+    }).format(new Date(iso));
+  } catch {
+    return new Date(iso).toLocaleDateString("ja-JP");
+  }
+}

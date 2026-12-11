@@ -2,6 +2,8 @@ import { NextResponse } from "next/server";
 import { checkRateLimit, jsonError, logDbError, parseBody, requireUser } from "@/lib/api";
 import { vocabCreateSchema } from "@/lib/validation";
 import { VOCAB_COLUMNS } from "@/lib/vocab";
+import { summarizeMistakes } from "@/lib/weak";
+import { fetchMistakeRecords } from "@/lib/weak-server";
 
 export async function GET() {
   const auth = await requireUser();
@@ -18,7 +20,13 @@ export async function GET() {
     logDbError("vocab list", error);
     return jsonError("単語帳を読み込めませんでした。", 500);
   }
-  return NextResponse.json({ items: data });
+  // 間違えた回数・最後に間違えた日（review_history の rating = 1 から集計）
+  const mistakes = await fetchMistakeRecords(auth.supabase);
+  if (!mistakes.ok) {
+    logDbError("vocab mistakes", mistakes.error);
+    return jsonError("単語帳を読み込めませんでした。", 500);
+  }
+  return NextResponse.json({ items: data, mistakes: summarizeMistakes(mistakes.records) });
 }
 
 export async function POST(request: Request) {

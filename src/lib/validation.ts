@@ -46,6 +46,11 @@ export const vocabUpdateSchema = z
   })
   .refine((v) => Object.keys(v).length > 0, "変更内容がありません");
 
+/** 復習の出題モード。due=期限が来たもの、weak=苦手だけ */
+export const reviewModeSchema = z.enum(["due", "weak"]).default("due");
+
+export type ReviewMode = z.infer<typeof reviewModeSchema>;
+
 export const reviewRequestSchema = z.object({
   itemId: z.uuid(),
   requestId: z.uuid(),
