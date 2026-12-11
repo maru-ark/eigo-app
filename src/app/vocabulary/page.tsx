@@ -2,13 +2,17 @@
 
 import { useCallback, useEffect, useState } from "react";
 import { AddToVocabDialog } from "@/components/AddToVocabDialog";
-import { apiFetch, ApiError, formatLocal } from "@/lib/fetcher";
+import { apiFetch, ApiError, formatLocal, formatLocalDate } from "@/lib/fetcher";
 import type { VocabItem } from "@/lib/vocab";
+import { sortByMistakes, type MistakeStats } from "@/lib/weak";
 
 type EditFields = Pick<VocabItem, "expression" | "meaning" | "nuance" | "example" | "example_translation" | "notes">;
+type SortKey = "newest" | "mistakes";
 
 export default function VocabularyPage() {
   const [items, setItems] = useState<VocabItem[] | null>(null);
+  const [mistakes, setMistakes] = useState<MistakeStats>({});
+  const [sort, setSort] = useState<SortKey>("newest");
   const [error, setError] = useState<string | null>(null);
   const [query, setQuery] = useState("");
   const [editingId, setEditingId] = useState<string | null>(null);
@@ -18,8 +22,9 @@ export default function VocabularyPage() {
 
   const load = useCallback(async () => {
     try {
-      const { items } = await apiFetch<{ items: VocabItem[] }>("/api/vocabulary");
+      const { items, mistakes } = await apiFetch<{ items: VocabItem[]; mistakes: MistakeStats }>("/api/vocabulary");
       setItems(items);
+      setMistakes(mistakes ?? {});
     } catch (e) {
       setError(e instanceof ApiError ? e.message : "読み込めませんでした。");
     }
@@ -76,9 +81,11 @@ export default function VocabularyPage() {
   }
 
   const q = query.trim().toLowerCase();
-  const shown = (items ?? []).filter(
+  const filtered = (items ?? []).filter(
     (i) => !q || i.expression.toLowerCase().includes(q) || i.meaning.toLowerCase().includes(q),
   );
+  // API は新しい順で返す。「間違いが多い順」はここで並べ替える
+  const shown = sort === "mistakes" ? sortByMistakes(filtered, mistakes) : filtered;
 
   const field = (key: keyof EditFields, label: string, multiline = false) => (
     <label className="flex flex-col gap-1 text-sm">
@@ -99,7 +106,18 @@ export default function VocabularyPage() {
           ＋ 追加
         </button>
       </header>
-      <input className="input" placeholder="検索" value={query} onChange={(e) => setQuery(e.target.value)} />
+      <div className="flex gap-2">
+        <input className="input min-w-0 flex-1" placeholder="検索" value={query} onChange={(e) => setQuery(e.target.value)} />
+        <select
+          className="input w-auto shrink-0"
+          aria-label="並べ替え"
+          value={sort}
+          onChange={(e) => setSort(e.target.value as SortKey)}
+        >
+          <option value="newest">新しい順</option>
+          <option value="mistakes">間違いが多い順</option>
+        </select>
+      </div>
       {error && <p className="text-sm text-red-600">{error}</p>}
 
       {items === null ? (
@@ -151,7 +169,13 @@ export default function VocabularyPage() {
                     </p>
                   )}
                   {item.notes && <p className="whitespace-pre-wrap text-xs text-zinc-500">メモ: {item.notes}</p>}
-                  <p className="text-xs text-zinc-400">次の復習: {formatLocal(item.due_at)}</p>
+                  <p className="flex flex-wrap gap-x-3 text-xs text-zinc-400">
+                    <span>次の復習: {formatLocal(item.due_at)}</span>
+                    <span className={mistakes[item.id] ? "text-red-600 dark:text-red-400" : undefined}>
+                      間違えた回数: {mistakes[item.id]?.count ?? 0}回
+                    </span>
+                    <span>最後に間違えた日: {mistakes[item.id] ? formatLocalDate(mistakes[item.id].lastAt) : "なし"}</span>
+                  </p>
                 </div>
               )}
             </li>
