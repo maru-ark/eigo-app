@@ -2,9 +2,12 @@
 
 import { useCallback, useRef, useState } from "react";
 import { AddToVocabDialog } from "@/components/AddToVocabDialog";
+import { CorrectionsPanel } from "@/components/CorrectionsPanel";
 import { MessageList, type ChatMessage } from "@/components/MessageList";
 import { PrivacyNotice } from "@/components/PrivacyNotice";
+import { useCorrections } from "@/hooks/useCorrections";
 import { newId, sendChat, type ServerMessage } from "@/lib/chat-client";
+import { correctionNotes } from "@/lib/corrections";
 import { apiFetch, ApiError, formatLocal } from "@/lib/fetcher";
 
 interface ConversationSummary {
@@ -12,6 +15,15 @@ interface ConversationSummary {
   mode: "text" | "voice";
   title: string | null;
   updated_at: string;
+}
+
+interface VocabTarget {
+  text: string;
+  context: string;
+  messageId: string | null;
+  notes?: string;
+  /** 直された表現から開いたとき、登録済みの印を付けるためのキー */
+  correctionKey?: string;
 }
 
 function toChatMessage(m: ServerMessage): ChatMessage {
@@ -28,7 +40,9 @@ export default function ChatPage() {
   const [error, setError] = useState<string | null>(null);
   const [history, setHistory] = useState<ConversationSummary[] | null>(null);
   const [showHistory, setShowHistory] = useState(false);
-  const [vocabTarget, setVocabTarget] = useState<{ text: string; context: string; messageId: string | null } | null>(null);
+  const [vocabTarget, setVocabTarget] = useState<VocabTarget | null>(null);
+  const corrections = useCorrections();
+  const [savedCorrections, setSavedCorrections] = useState<ReadonlySet<string>>(new Set());
 
   const loadHistory = useCallback(async () => {
     try {
@@ -45,6 +59,7 @@ export default function ChatPage() {
       const data = await apiFetch<{ messages: ServerMessage[] }>(`/api/conversations/${id}`);
       conversationRef.current = id;
       setMessages(data.messages.map(toChatMessage));
+      corrections.reset();
       setShowHistory(false);
     } catch (e) {
       setError(e instanceof ApiError ? e.message : "会話を開けませんでした。");
@@ -54,6 +69,7 @@ export default function ChatPage() {
   function newConversation() {
     conversationRef.current = null;
     setMessages([]);
+    corrections.reset();
     setShowHistory(false);
     setError(null);
   }
@@ -147,6 +163,7 @@ export default function ChatPage() {
             <p className="mt-1">例: “Hi! I want to talk about my weekend.”</p>
             <p className="mt-1">日本語で「〇〇って英語でどう言う？」と聞くこともできます。</p>
             <p className="mt-1">気になる語句は、指でなぞって選んでから「📒 単語帳へ」を押すと登録できます。</p>
+            <p className="mt-1">先生の返信の「✏️ 直された表現を見る」で、直された言い方を単語帳に入れられます。</p>
           </div>
         ) : (
           <MessageList
@@ -155,6 +172,37 @@ export default function ChatPage() {
             onAddToVocab={(m, selected) =>
               setVocabTarget({ text: selected || (m.role === "user" ? m.content : ""), context: m.content, messageId: m.id })
             }
+            extraActions={(m) => {
+              const id = m.id;
+              if (m.role !== "assistant" || !id) return null;
+              const open = corrections.entries[id]?.open ?? false;
+              return (
+                <button className="underline" aria-expanded={open} onClick={() => corrections.toggle(id)}>
+                  {open ? "✏️ 直された表現を閉じる" : "✏️ 直された表現を見る"}
+                </button>
+              );
+            }}
+            renderBelow={(m) => {
+              const id = m.id;
+              const entry = id ? corrections.entries[id] : undefined;
+              if (!id || !entry?.open) return null;
+              return (
+                <CorrectionsPanel
+                  entry={entry}
+                  isSaved={(i) => savedCorrections.has(`${id}:${i}`)}
+                  onRetry={() => corrections.retry(id)}
+                  onAdd={(c, i, userMessageId) =>
+                    setVocabTarget({
+                      text: c.corrected,
+                      context: m.content,
+                      messageId: userMessageId,
+                      notes: correctionNotes(c),
+                      correctionKey: `${id}:${i}`,
+                    })
+                  }
+                />
+              );
+            }}
           />
         )}
         {sending && <p className="mt-2 text-sm text-zinc-500">先生が考えています…</p>}
@@ -185,9 +233,14 @@ export default function ChatPage() {
       {vocabTarget && (
         <AddToVocabDialog
           initialExpression={vocabTarget.text}
+          initialNotes={vocabTarget.notes}
           context={vocabTarget.context}
           sourceMessageId={vocabTarget.messageId}
           onClose={() => setVocabTarget(null)}
+          onSaved={() => {
+            const key = vocabTarget.correctionKey;
+            if (key) setSavedCorrections((prev) => new Set(prev).add(key));
+          }}
         />
       )}
     </main>

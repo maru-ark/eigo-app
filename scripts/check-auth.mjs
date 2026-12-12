@@ -7,6 +7,7 @@ const apis = [
   ["GET", "/api/conversations"],
   ["POST", "/api/chat"],
   ["POST", "/api/explain"],
+  ["POST", "/api/corrections"],
   ["GET", "/api/vocabulary"],
   ["POST", "/api/vocabulary"],
   ["GET", "/api/review"],
