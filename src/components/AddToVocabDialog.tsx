@@ -6,6 +6,8 @@ import type { ExplainResult } from "@/lib/validation";
 
 interface Props {
   initialExpression: string;
+  /** メモの初期値（例：「自分の言い方：〜」） */
+  initialNotes?: string;
   context?: string;
   sourceMessageId?: string | null;
   onClose: () => void;
@@ -14,9 +16,9 @@ interface Props {
 
 const EMPTY = { meaning: "", nuance: "", example: "", example_translation: "", notes: "" };
 
-export function AddToVocabDialog({ initialExpression, context, sourceMessageId, onClose, onSaved }: Props) {
+export function AddToVocabDialog({ initialExpression, initialNotes, context, sourceMessageId, onClose, onSaved }: Props) {
   const [expression, setExpression] = useState(initialExpression.trim().slice(0, 200));
-  const [fields, setFields] = useState(EMPTY);
+  const [fields, setFields] = useState({ ...EMPTY, notes: (initialNotes ?? "").slice(0, 2000) });
   const [explaining, setExplaining] = useState(false);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);

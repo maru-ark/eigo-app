@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, type ReactNode } from "react";
 
 export interface ChatMessage {
   id: string | null;
@@ -16,10 +16,14 @@ interface Props {
   onAddToVocab: (message: ChatMessage, selectedText: string) => void;
   onRetry?: (message: ChatMessage) => void;
   onSpeak?: (text: string) => void;
+  /** ボタンの行に追加するボタン（画面ごとに必要なものだけ） */
+  extraActions?: (message: ChatMessage) => ReactNode;
+  /** ボタンの行の下に表示する内容 */
+  renderBelow?: (message: ChatMessage) => ReactNode;
 }
 
 /** 会話の表示。語句を選んでから「単語帳へ」を押すと、その語句で登録画面を開く */
-export function MessageList({ messages, onAddToVocab, onRetry, onSpeak }: Props) {
+export function MessageList({ messages, onAddToVocab, onRetry, onSpeak, extraActions, renderBelow }: Props) {
   const selectionRef = useRef<{ text: string; localId: string | null }>({ text: "", localId: null });
   const bottomRef = useRef<HTMLDivElement>(null);
 
@@ -58,7 +62,7 @@ export function MessageList({ messages, onAddToVocab, onRetry, onSpeak }: Props)
             >
               {m.content}
             </div>
-            <div className="mt-1 flex gap-3 text-xs text-zinc-500">
+            <div className="mt-1 flex flex-wrap gap-x-3 gap-y-1 text-xs text-zinc-500">
               {m.failed && onRetry && (
                 <button className="text-red-600 underline" onClick={() => onRetry(m)}>
                   送信に失敗 — もう一度送る
@@ -81,7 +85,9 @@ export function MessageList({ messages, onAddToVocab, onRetry, onSpeak }: Props)
                   🔊 読み上げ
                 </button>
               )}
+              {extraActions?.(m)}
             </div>
+            {renderBelow?.(m)}
           </div>
         );
       })}

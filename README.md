@@ -48,6 +48,7 @@ src/
   app/
     api/chat/                  テキスト・音声会話（Gemini）
     api/explain/               表現の解説（Gemini、JSON）
+    api/corrections/           AI に直された言い方の取り出し（Gemini、JSON）
     api/conversations/         会話履歴
     api/vocabulary/            単語帳
     api/review/                復習
