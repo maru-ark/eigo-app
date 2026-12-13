@@ -8,6 +8,7 @@ const ITEMS = [
   { href: "/chat", label: "チャット", icon: "💬" },
   { href: "/voice", label: "音声", icon: "🎤" },
   { href: "/vocabulary", label: "単語帳", icon: "📒" },
+  { href: "/learn", label: "単語を増やす", icon: "🌱" },
   { href: "/review", label: "復習", icon: "🔁" },
   { href: "/settings", label: "設定", icon: "⚙" },
 ];
@@ -26,7 +27,7 @@ export function AppNav() {
             <li key={item.href} className="flex-1">
               <Link
                 href={item.href}
-                className={`flex flex-col items-center gap-0.5 py-2 text-[11px] ${
+                className={`flex flex-col items-center gap-0.5 whitespace-nowrap py-2 text-[11px] ${
                   active ? "font-semibold text-blue-600 dark:text-blue-400" : "text-zinc-500"
                 }`}
               >

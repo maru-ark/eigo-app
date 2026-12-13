@@ -6,7 +6,7 @@ AI の先生と英語で会話し（テキスト・音声）、気になった�
 
 ## ⚠ AI に送られる内容について（必ずお読みください）
 
-- 会話と表現の解説には **Google Gemini API の無料枠** を使っています。
+- 会話・表現の解説・単語の提案には **Google Gemini API の無料枠** を使っています（単語の提案では、重複を避けるため単語帳の表現（新しい順に最大 200 件）も送ります）。
 - 無料枠では、**入力した文章や AI の返答が Google のサービス改善に使われ、人が確認する場合があります。**
 - **名前・住所・電話番号・パスワード・仕事の機密などは入力しないでください。** アプリの画面にも同じ案内を表示しています。
 
@@ -34,6 +34,7 @@ AI の先生と英語で会話し（テキスト・音声）、気になった�
 2. テキストチャット（AI の英語の先生。過去の会話の履歴も見られる）
 3. 音声会話（途中の文字は薄く表示、確定した文字だけを保存。読み上げの中断・会話の終了・エラー表示・非対応ブラウザの案内あり）
 4. 単語帳（会話中の語句を選んで AI の解説を確認・編集してから登録、重複防止、編集・削除）
+   - 単語を増やす（/learn）：英語レベルと分野（日常会話／研究・論文（化学・材料）／TOEIC／就活・面接）に合った単語を AI が提案し、チェックしたものだけを登録（単語帳にある表現は除く）
 5. 復習（SM-2、4段階評価。記録と次回日時の更新は 1 トランザクション、二重送信を拒否）
 6. 復習通知（ユーザーごとの時刻・タイムゾーン、1日1回まで、失効した購読は無効化、通知を押すと復習画面へ）
 7. 設定（英語レベル（自己申告）・解説言語・通知の有効/無効・通知時刻・タイムゾーン）
@@ -48,16 +49,18 @@ src/
   app/
     api/chat/                  テキスト・音声会話（Gemini）
     api/explain/               表現の解説（Gemini、JSON）
+    api/suggest/               単語の提案（Gemini、JSON。単語帳にある表現は除く）
     api/conversations/         会話履歴
     api/vocabulary/            単語帳
     api/review/                復習
     api/settings/              設定
     api/push/subscribe/        通知の登録・解除
     api/cron/review-reminders/ 通知の送信（CRON_SECRET で保護）
-    chat/ voice/ vocabulary/ review/ settings/ login/ signup/ privacy/
+    chat/ voice/ vocabulary/ learn/ review/ settings/ login/ signup/ privacy/
   hooks/useBrowserVoice.ts     ブラウザ音声（認識・読み上げ）
   lib/ai/gemini.ts             Gemini 呼び出し
   lib/ai/prompts/teacher.ts    AI の先生のシステム指示
+  lib/ai/prompts/suggest.ts    単語の提案（単語を増やす）の指示
   lib/sm2.ts                   SM-2
   lib/notify/schedule.ts       通知時刻の判定
 public/sw.js                   Service Worker
