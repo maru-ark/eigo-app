@@ -16,6 +16,10 @@ export default function PrivacyPage() {
         </p>
         <h2 className="mt-2 font-semibold">AI について</h2>
         <p>会話と表現の解説には Google Gemini API の無料枠を使っています。送った文章は Google の改善に使われる場合があります。</p>
+        <p>
+          「単語を増やす」で単語を提案してもらうときは、選んだ分野と英語レベルに加えて、単語帳と重ならないよう単語帳の表現（新しい順に最大
+          200 件。意味やメモは送りません）も Gemini に送ります。
+        </p>
       </section>
       <Link href="/" className="btn-secondary">
         戻る
