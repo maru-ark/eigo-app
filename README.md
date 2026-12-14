@@ -9,6 +9,7 @@ AI の先生と英語で会話し（テキスト・音声）、気になった�
 - 会話と表現の解説には **Google Gemini API の無料枠** を使っています。
 - 無料枠では、**入力した文章や AI の返答が Google のサービス改善に使われ、人が確認する場合があります。**
 - **名前・住所・電話番号・パスワード・仕事の機密などは入力しないでください。** アプリの画面にも同じ案内を表示しています。
+- 長文リーディングの「内容確認」では、貼り付けた英文の全文を Gemini に送ります（語句の解説では、選んだ語句とその文だけ）。貼り付けた本文はこのアプリのサーバー（データベース）には保存しません。
 
 ## 音声について
 
@@ -37,6 +38,7 @@ AI の先生と英語で会話し（テキスト・音声）、気になった�
 5. 復習（SM-2、4段階評価。記録と次回日時の更新は 1 トランザクション、二重送信を拒否）
 6. 復習通知（ユーザーごとの時刻・タイムゾーン、1日1回まで、失効した購読は無効化、通知を押すと復習画面へ）
 7. 設定（英語レベル（自己申告）・解説言語・通知の有効/無効・通知時刻・タイムゾーン）
+8. 長文リーディング（/reading）：英文（5,000 字まで）を貼り付けて、文ごと・大きめの文字で読む。選んだ語句をその文を文脈にして単語帳へ。「内容確認」で AI が日本語の要約（3文）と内容理解の4択問題（3問、答えと解説つき）を作る。本文はサーバーに保存しない
 
 AI の先生の振る舞い（システム指示）は [src/lib/ai/prompts/teacher.ts](src/lib/ai/prompts/teacher.ts) で調整できます。
 
@@ -48,16 +50,19 @@ src/
   app/
     api/chat/                  テキスト・音声会話（Gemini）
     api/explain/               表現の解説（Gemini、JSON）
+    api/reading/quiz/          長文の内容確認（要約と4択問題。Gemini、JSON。本文は保存しない）
     api/conversations/         会話履歴
     api/vocabulary/            単語帳
     api/review/                復習
     api/settings/              設定
     api/push/subscribe/        通知の登録・解除
     api/cron/review-reminders/ 通知の送信（CRON_SECRET で保護）
-    chat/ voice/ vocabulary/ review/ settings/ login/ signup/ privacy/
+    chat/ voice/ reading/ vocabulary/ review/ settings/ login/ signup/ privacy/
   hooks/useBrowserVoice.ts     ブラウザ音声（認識・読み上げ）
   lib/ai/gemini.ts             Gemini 呼び出し
   lib/ai/prompts/teacher.ts    AI の先生のシステム指示
+  lib/ai/prompts/reading.ts    長文の内容確認（要約と問題）の指示
+  lib/reading.ts               長文の文の分割・入力の検証・問題の読み取り
   lib/sm2.ts                   SM-2
   lib/notify/schedule.ts       通知時刻の判定
 public/sw.js                   Service Worker
