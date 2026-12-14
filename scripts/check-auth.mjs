@@ -2,11 +2,12 @@
 // 使い方: node scripts/check-auth.mjs http://localhost:3000
 const base = (process.argv[2] || "http://localhost:3000").replace(/\/$/, "");
 
-const pages = ["/", "/chat", "/voice", "/vocabulary", "/review", "/settings"];
+const pages = ["/", "/chat", "/voice", "/reading", "/vocabulary", "/review", "/settings"];
 const apis = [
   ["GET", "/api/conversations"],
   ["POST", "/api/chat"],
   ["POST", "/api/explain"],
+  ["POST", "/api/reading/quiz"],
   ["GET", "/api/vocabulary"],
   ["POST", "/api/vocabulary"],
   ["GET", "/api/review"],

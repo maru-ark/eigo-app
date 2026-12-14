@@ -7,6 +7,7 @@ const ITEMS = [
   { href: "/", label: "ホーム", icon: "🏠" },
   { href: "/chat", label: "チャット", icon: "💬" },
   { href: "/voice", label: "音声", icon: "🎤" },
+  { href: "/reading", label: "長文", icon: "📖" },
   { href: "/vocabulary", label: "単語帳", icon: "📒" },
   { href: "/review", label: "復習", icon: "🔁" },
   { href: "/settings", label: "設定", icon: "⚙" },
